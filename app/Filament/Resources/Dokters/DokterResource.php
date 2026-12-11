@@ -14,6 +14,8 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\Response;
+use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
 class DokterResource extends Resource
@@ -37,6 +39,20 @@ class DokterResource extends Resource
     public static function canAccess(): bool
     {
         return auth()->user()?->Role === Pengguna::ROLE_ADMIN;
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return $record->jadwal()->doesntExist();
+    }
+
+    public static function getDeleteAuthorizationResponse(Model $record): Response
+    {
+        if ($record->jadwal()->exists()) {
+            return Response::deny('Dokter masih memiliki jadwal terkait.');
+        }
+
+        return parent::getDeleteAuthorizationResponse($record);
     }
 
     public static function form(Schema $schema): Schema

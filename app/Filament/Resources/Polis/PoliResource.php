@@ -14,6 +14,8 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\Response;
+use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
 class PoliResource extends Resource
@@ -37,6 +39,20 @@ class PoliResource extends Resource
     public static function canAccess(): bool
     {
         return auth()->user()?->Role === Pengguna::ROLE_ADMIN;
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return $record->dokter()->doesntExist() && $record->jadwal()->doesntExist();
+    }
+
+    public static function getDeleteAuthorizationResponse(Model $record): Response
+    {
+        if ($record->dokter()->exists() || $record->jadwal()->exists()) {
+            return Response::deny('Poli masih memiliki dokter atau jadwal terkait.');
+        }
+
+        return parent::getDeleteAuthorizationResponse($record);
     }
 
     public static function form(Schema $schema): Schema

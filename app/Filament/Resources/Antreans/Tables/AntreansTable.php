@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Antreans\Tables;
 
 use App\Models\Antrean;
 use App\Services\AuditLogger;
+use App\Services\QueueService;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -70,7 +71,7 @@ class AntreansTable
                     ->label('Check-in')
                     ->icon(Heroicon::OutlinedCheckCircle)
                     ->visible(fn (Antrean $record): bool => $record->Waktu_CheckIn === null
-                        && $record->Status !== Antrean::STATUS_BATAL)
+                        && $record->Status === Antrean::STATUS_MENUNGGU)
                     ->modalHeading(fn (Antrean $record): string => "Verifikasi Check-in {$record->No_Antrean}")
                     ->modalDescription('Cocokkan nomor rekam medis (No RM) pasien dengan data pendaftaran.')
                     ->form([
@@ -124,7 +125,30 @@ class AntreansTable
                     ])
                     ->fillForm(fn (Antrean $record): array => ['Status' => $record->Status])
                     ->action(function (Antrean $record, array $data): void {
-                        $record->Status = $data['Status'];
+                        $status = $data['Status'];
+
+                        if ($status === Antrean::STATUS_BATAL) {
+                            if (! $record->bisaDibatalkan()) {
+                                Notification::make()
+                                    ->title('Tidak dapat dibatalkan')
+                                    ->body('Antrean yang sudah check-in atau diproses tidak dapat dibatalkan dari panel.')
+                                    ->danger()
+                                    ->send();
+
+                                return;
+                            }
+
+                            app(QueueService::class)->batalkan($record);
+
+                            app(AuditLogger::class)->catat(
+                                'Antrean',
+                                "Batalkan antrean {$record->No_Antrean} melalui panel"
+                            );
+
+                            return;
+                        }
+
+                        $record->Status = $status;
                         $record->save();
 
                         app(AuditLogger::class)->catat(

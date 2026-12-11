@@ -19,6 +19,28 @@ class AkunPasienTest extends TestCase
         $this->seed();
     }
 
+    private function dataRegistrasi(array $tambahan = []): array
+    {
+        return array_merge([
+            'Nama_Lengkap' => 'Budi Santoso',
+            'Nama_Ibu_Kandung' => 'Ibu Budi',
+            'Tempat_Lahir' => 'Gresik',
+            'Tgl_Lahir' => '1990-05-12',
+            'Jenis_Kelamin' => 'Laki-laki',
+            'NIK' => (string) random_int(1000000000000000, 9999999999999999),
+            'Alamat' => 'Jl. Raya Menganti No. 1',
+            'Alamat_Domisili' => 'Jl. Raya Menganti No. 1',
+            'No_Telepon' => '0812'.random_int(1000000, 9999999),
+            'Jenis_Pasien' => 'UMUM',
+            'Agama' => 'Islam',
+            'Pekerjaan' => 'Karyawan',
+            'Penanggung_Jawab' => 'Siti Aminah',
+            'Hubungan_Penanggung_Jawab' => 'Suami/Istri',
+            'No_Telepon_Penanggung_Jawab' => '0813'.random_int(1000000, 9999999),
+            'Persetujuan_Privasi' => '1',
+        ], $tambahan);
+    }
+
     public function test_halaman_register_dan_login_dapat_diakses(): void
     {
         $this->get(route('pasien.register'))
@@ -50,6 +72,48 @@ class AkunPasienTest extends TestCase
             ->assertSee('Budi Santoso');
     }
 
+    public function test_nama_lengkap_dan_nama_ibu_kandung_menolak_angka(): void
+    {
+        $this->post(route('pasien.register.simpan'), $this->dataRegistrasi([
+            'Nama_Lengkap' => 'Budi123',
+            'Nama_Ibu_Kandung' => 'Ibu2',
+        ]))->assertSessionHasErrors(['Nama_Lengkap', 'Nama_Ibu_Kandung']);
+
+        $this->assertSame(0, Pasien::count());
+    }
+
+    public function test_agama_harus_dari_pilihan(): void
+    {
+        $this->post(route('pasien.register.simpan'), $this->dataRegistrasi([
+            'Agama' => 'Agama Tidak Ada',
+        ]))->assertSessionHasErrors('Agama');
+
+        $this->assertSame(0, Pasien::count());
+    }
+
+    public function test_registrasi_menyimpan_alamat_domisili_dan_kontak_darurat(): void
+    {
+        $pasien = $this->registrasiAkun([
+            'Alamat' => 'Jl. KTP No. 1',
+            'Alamat_Domisili' => 'Jl. Domisili No. 2',
+            'Nama_Ibu_Kandung' => 'Ibu Budi',
+            'Agama' => 'Islam',
+            'Pekerjaan' => 'Karyawan',
+            'Penanggung_Jawab' => 'Siti Aminah',
+            'Hubungan_Penanggung_Jawab' => 'Suami/Istri',
+            'No_Telepon_Penanggung_Jawab' => '0813-1111-2222',
+        ]);
+
+        $this->assertSame('Jl. KTP No. 1', $pasien->Alamat);
+        $this->assertSame('Jl. Domisili No. 2', $pasien->Alamat_Domisili);
+        $this->assertSame('Ibu Budi', $pasien->Nama_Ibu_Kandung);
+        $this->assertSame('Islam', $pasien->Agama);
+        $this->assertSame('Karyawan', $pasien->Pekerjaan);
+        $this->assertSame('Siti Aminah', $pasien->Penanggung_Jawab);
+        $this->assertSame('Suami/Istri', $pasien->Hubungan_Penanggung_Jawab);
+        $this->assertSame('081311112222', $pasien->No_Telepon_Penanggung_Jawab);
+    }
+
     public function test_nomor_rm_berurutan_tanpa_duplikat(): void
     {
         $this->registrasiAkun(['Nama_Lengkap' => 'Pasien A', 'No_Telepon' => '081200000001']);
@@ -68,13 +132,21 @@ class AkunPasienTest extends TestCase
 
         $this->post(route('pasien.register.simpan'), [
             'Nama_Lengkap' => 'Pasien Lain',
+            'Nama_Ibu_Kandung' => 'Ibu Pasien',
             'Tempat_Lahir' => 'Gresik',
             'Tgl_Lahir' => '1991-01-01',
             'Jenis_Kelamin' => 'Perempuan',
             'NIK' => '3525123456780001',
             'Alamat' => 'Jl. Lain',
+            'Alamat_Domisili' => 'Jl. Lain',
             'No_Telepon' => '081200000002',
             'Jenis_Pasien' => 'UMUM',
+            'Agama' => 'Islam',
+            'Pekerjaan' => 'Karyawan',
+            'Penanggung_Jawab' => 'Budi Santoso',
+            'Hubungan_Penanggung_Jawab' => 'Suami/Istri',
+            'No_Telepon_Penanggung_Jawab' => '081300000002',
+            'Persetujuan_Privasi' => '1',
         ])->assertSessionHasErrors('NIK');
 
         $this->assertSame(1, Pasien::count());
@@ -86,13 +158,21 @@ class AkunPasienTest extends TestCase
 
         $this->post(route('pasien.register.simpan'), [
             'Nama_Lengkap' => 'Pasien Lain',
+            'Nama_Ibu_Kandung' => 'Ibu Pasien',
             'Tempat_Lahir' => 'Gresik',
             'Tgl_Lahir' => '1991-01-01',
             'Jenis_Kelamin' => 'Perempuan',
             'NIK' => '3525123456780002',
             'Alamat' => 'Jl. Lain',
+            'Alamat_Domisili' => 'Jl. Lain',
             'No_Telepon' => '0812-0000-0001',
             'Jenis_Pasien' => 'UMUM',
+            'Agama' => 'Islam',
+            'Pekerjaan' => 'Karyawan',
+            'Penanggung_Jawab' => 'Budi Santoso',
+            'Hubungan_Penanggung_Jawab' => 'Suami/Istri',
+            'No_Telepon_Penanggung_Jawab' => '081300000002',
+            'Persetujuan_Privasi' => '1',
         ])->assertSessionHasErrors('No_Telepon');
 
         $this->assertSame(1, Pasien::count());
@@ -103,13 +183,21 @@ class AkunPasienTest extends TestCase
         $this->post(route('pasien.register.simpan'), [])
             ->assertSessionHasErrors([
                 'Nama_Lengkap',
+                'Nama_Ibu_Kandung',
                 'Tempat_Lahir',
                 'Tgl_Lahir',
                 'Jenis_Kelamin',
                 'NIK',
                 'Alamat',
+                'Alamat_Domisili',
                 'No_Telepon',
                 'Jenis_Pasien',
+                'Agama',
+                'Pekerjaan',
+                'Penanggung_Jawab',
+                'Hubungan_Penanggung_Jawab',
+                'No_Telepon_Penanggung_Jawab',
+                'Persetujuan_Privasi',
             ]);
 
         $this->assertSame(0, Pasien::count());
@@ -123,6 +211,20 @@ class AkunPasienTest extends TestCase
             'No_RM' => $pasien->No_RM,
             'Tgl_Lahir' => '1985-02-20',
         ])->assertRedirect(route('pasien.dashboard'));
+
+        $this->assertAuthenticatedAs($pasien, 'pasien');
+    }
+
+    public function test_login_pasien_tidak_mengikuti_intended_url_panel(): void
+    {
+        $pasien = $this->buatPasien(['No_RM' => 'RM-2026-0042', 'Tgl_Lahir' => '1985-02-20']);
+
+        $this->withSession(['url.intended' => url('/panel')])
+            ->post(route('pasien.login.proses'), [
+                'No_RM' => $pasien->No_RM,
+                'Tgl_Lahir' => '1985-02-20',
+            ])
+            ->assertRedirect(route('pasien.dashboard'));
 
         $this->assertAuthenticatedAs($pasien, 'pasien');
     }
@@ -238,6 +340,7 @@ class AkunPasienTest extends TestCase
             'Alamat' => 'Jl. Lain',
             'No_Telepon' => '081200000002',
             'Jenis_Pasien' => 'UMUM',
+            'Persetujuan_Privasi' => '1',
         ])->assertStatus(429);
     }
 

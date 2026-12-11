@@ -14,6 +14,8 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Auth\Access\Response;
+use Illuminate\Database\Eloquent\Model;
 use UnitEnum;
 
 class JadwalResource extends Resource
@@ -35,6 +37,20 @@ class JadwalResource extends Resource
     public static function canAccess(): bool
     {
         return auth()->user()?->Role === Pengguna::ROLE_ADMIN;
+    }
+
+    public static function canDelete(Model $record): bool
+    {
+        return $record->antrean()->doesntExist();
+    }
+
+    public static function getDeleteAuthorizationResponse(Model $record): Response
+    {
+        if ($record->antrean()->exists()) {
+            return Response::deny('Jadwal masih memiliki antrean terkait.');
+        }
+
+        return parent::getDeleteAuthorizationResponse($record);
     }
 
     public static function form(Schema $schema): Schema

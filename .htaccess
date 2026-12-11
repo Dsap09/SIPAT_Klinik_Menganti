@@ -1,0 +1,14 @@
+# Defense-in-depth: jangan pernah menyajikan file sensitif dari root proyek.
+# Document root produksi tetap harus diarahkan ke folder public/.
+Options -Indexes
+
+<IfModule mod_authz_core.c>
+    <FilesMatch "(^\.|^composer\.(json|lock)$|^package(-lock)?\.json$|^artisan$|^phpunit\.xml$|^dev\.bat$|.*\.(sql|log|bak|old|env))$">
+        Require all denied
+    </FilesMatch>
+</IfModule>
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(app|bootstrap|config|database|docs|resources|routes|storage|tests|vendor)(/|$) - [R=404,L]
+</IfModule>

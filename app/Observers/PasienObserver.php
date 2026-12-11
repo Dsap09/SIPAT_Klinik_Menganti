@@ -11,11 +11,16 @@ class PasienObserver
 
     public function created(Pasien $pasien): void
     {
-        $this->audit->catat('Pasien', "Tambah data pasien: {$pasien->Nama_Lengkap}");
+        $this->audit->catat('Pasien', "Tambah data pasien: {$pasien->Nama_Lengkap}", abaikanPenggunaAktif: $this->dariHalamanPasien());
     }
 
     public function updated(Pasien $pasien): void
     {
-        $this->audit->catat('Pasien', "Ubah data pasien: {$pasien->Nama_Lengkap}");
+        $this->audit->catat('Pasien', "Ubah data pasien: {$pasien->Nama_Lengkap}", abaikanPenggunaAktif: $this->dariHalamanPasien());
+    }
+
+    private function dariHalamanPasien(): bool
+    {
+        return request()->is('pasien/*') || request()->is('daftar');
     }
 }

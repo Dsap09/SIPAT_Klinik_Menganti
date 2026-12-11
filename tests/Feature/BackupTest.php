@@ -50,6 +50,55 @@ class BackupTest extends TestCase
         Process::assertRan(fn ($process) => str_contains(implode(' ', $process->command), 'mysqldump'));
     }
 
+    public function test_backup_tidak_membocorkan_password_di_argumen_proses(): void
+    {
+        config()->set('database.connections.uji_backup.password', 'rahasia-backup');
+
+        Process::fake(['*' => Process::result("-- dump sipat\n")]);
+
+        $this->artisan('sipat:backup', ['--connection' => 'uji_backup'])->assertSuccessful();
+
+        Process::assertRan(function ($process): bool {
+            $perintah = is_array($process->command) ? implode(' ', $process->command) : (string) $process->command;
+
+            return str_contains($perintah, 'mysqldump')
+                && str_contains($perintah, '--defaults-extra-file=')
+                && ! str_contains($perintah, 'rahasia-backup');
+        });
+
+        $sisa = collect(File::files(storage_path('app')))
+            ->filter(fn ($file): bool => str_starts_with($file->getFilename(), 'sipat-db-'));
+
+        $this->assertCount(0, $sisa);
+    }
+
+    public function test_backup_bisa_dienkripsi(): void
+    {
+        config()->set('sipat.backup_passphrase', 'rahasia-backup');
+
+        Process::fake(function ($process) {
+            $perintah = is_array($process->command) ? $process->command : [(string) $process->command];
+
+            $indeks = array_search('-out', $perintah, true);
+
+            if ($indeks !== false && isset($perintah[$indeks + 1])) {
+                File::put($perintah[$indeks + 1], 'terenkripsi');
+            }
+
+            return Process::result("-- dump sipat\n");
+        });
+
+        $this->artisan('sipat:backup', [
+            '--connection' => 'uji_backup',
+            '--encrypt' => true,
+        ])->assertSuccessful();
+
+        $file = collect(File::files($this->folder))->first();
+
+        $this->assertNotNull($file);
+        $this->assertStringEndsWith('.sql.enc', $file->getFilename());
+    }
+
     public function test_backup_membersihkan_file_lama(): void
     {
         Process::fake(['*' => Process::result("-- dump sipat\n")]);

@@ -9,6 +9,12 @@ class PenggunaSeeder extends Seeder
 {
     public function run(): void
     {
+        if (app()->environment('production') && Pengguna::query()->exists()) {
+            $this->command?->warn('Seeder pengguna dilewati: tabel PENGGUNA sudah berisi data.');
+
+            return;
+        }
+
         $pengguna = [
             ['ID_Pengguna' => 'USR-01', 'Username' => 'admin', 'Password' => 'password', 'Role' => Pengguna::ROLE_ADMIN, 'Nama_Pengguna' => 'Administrator Klinik'],
             ['ID_Pengguna' => 'USR-02', 'Username' => 'petugas', 'Password' => 'password', 'Role' => Pengguna::ROLE_PETUGAS, 'Nama_Pengguna' => 'Petugas Administrasi'],
@@ -17,7 +23,7 @@ class PenggunaSeeder extends Seeder
         ];
 
         foreach ($pengguna as $data) {
-            Pengguna::updateOrCreate(['ID_Pengguna' => $data['ID_Pengguna']], $data);
+            Pengguna::firstOrCreate(['ID_Pengguna' => $data['ID_Pengguna']], $data);
         }
     }
 }

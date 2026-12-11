@@ -81,6 +81,11 @@ class PendaftaranTest extends TestCase
         $this->get('/status/A-001')
             ->assertOk()
             ->assertSee('A-001')
+            ->assertDontSee('Budi Santoso');
+
+        $this->actingAs($pasien, 'pasien')
+            ->get('/status/A-001')
+            ->assertOk()
             ->assertSee('Budi Santoso');
     }
 

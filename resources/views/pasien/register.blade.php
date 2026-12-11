@@ -9,8 +9,8 @@
                 <p class="section-eyebrow mb-1">Akun pasien</p>
                 <h1 class="h3 mb-1">Pendaftaran Akun &amp; Nomor Rekam Medis</h1>
                 <p class="text-muted mb-0">
-                    Isi data diri sesuai KTP. Setelah tersimpan, Anda langsung mendapatkan nomor rekam medis (RM)
-                    dan dapat mendaftar berobat tanpa mengisi data ulang.
+                    Isi data diri sesuai KTP, alamat domisili, dan kontak darurat. Setelah tersimpan, Anda langsung
+                    mendapatkan nomor rekam medis (RM) dan dapat mendaftar berobat tanpa mengisi data ulang.
                 </p>
             </div>
 
@@ -28,10 +28,15 @@
             <form method="POST" action="{{ route('pasien.register.simpan') }}">
                 @csrf
 
+                <div class="d-none" aria-hidden="true">
+                    <label for="website">Website</label>
+                    <input type="text" name="website" id="website" tabindex="-1" autocomplete="off">
+                </div>
+
                 <div class="card mb-3">
                     <div class="card-body p-4">
                         <h2 class="h6 mb-1">1. Data wajib</h2>
-                        <p class="text-muted small">Data inti untuk penerbitan nomor rekam medis.</p>
+                        <p class="text-muted small">Data identitas, sosial, dan alamat untuk penerbitan nomor rekam medis.</p>
 
                         <div class="row g-3">
                             <div class="col-md-6">
@@ -42,6 +47,18 @@
                                 @error('Nama_Lengkap')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
+                                <div class="form-text">Hanya huruf dan tanda baca nama; angka tidak diperbolehkan.</div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="Nama_Ibu_Kandung" class="form-label">Nama Ibu Kandung (sesuai KTP/akta lahir)</label>
+                                <input type="text" name="Nama_Ibu_Kandung" id="Nama_Ibu_Kandung"
+                                       class="form-control @error('Nama_Ibu_Kandung') is-invalid @enderror"
+                                       value="{{ old('Nama_Ibu_Kandung') }}" required>
+                                @error('Nama_Ibu_Kandung')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                                <div class="form-text">Hanya huruf dan tanda baca nama; angka tidak diperbolehkan.</div>
                             </div>
 
                             <div class="col-md-6">
@@ -102,10 +119,49 @@
                             </div>
 
                             <div class="col-12">
-                                <label for="Alamat" class="form-label">Alamat Lengkap (hingga kelurahan/kecamatan)</label>
+                                <label for="Alamat" class="form-label">Alamat Lengkap sesuai KTP (hingga kelurahan/kecamatan)</label>
                                 <textarea name="Alamat" id="Alamat" rows="2"
                                           class="form-control @error('Alamat') is-invalid @enderror" required>{{ old('Alamat') }}</textarea>
                                 @error('Alamat')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            <div class="col-12">
+                                <div class="form-check mb-2">
+                                    <input class="form-check-input" type="checkbox" id="sama_alamat_domisili">
+                                    <label class="form-check-label small" for="sama_alamat_domisili">
+                                        Alamat domisili sama dengan alamat KTP
+                                    </label>
+                                </div>
+                                <label for="Alamat_Domisili" class="form-label">Alamat Domisili Saat Ini (hingga kelurahan/kecamatan)</label>
+                                <textarea name="Alamat_Domisili" id="Alamat_Domisili" rows="2"
+                                          class="form-control @error('Alamat_Domisili') is-invalid @enderror" required>{{ old('Alamat_Domisili') }}</textarea>
+                                @error('Alamat_Domisili')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="Agama" class="form-label">Agama</label>
+                                <select name="Agama" id="Agama"
+                                        class="form-select @error('Agama') is-invalid @enderror" required>
+                                    <option value="">- Pilih -</option>
+                                    @foreach (\App\Models\Pasien::AGAMA as $agama)
+                                        <option value="{{ $agama }}" @selected(old('Agama') === $agama)>{{ $agama }}</option>
+                                    @endforeach
+                                </select>
+                                @error('Agama')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="Pekerjaan" class="form-label">Pekerjaan</label>
+                                <input type="text" name="Pekerjaan" id="Pekerjaan"
+                                       class="form-control @error('Pekerjaan') is-invalid @enderror"
+                                       value="{{ old('Pekerjaan') }}" required>
+                                @error('Pekerjaan')
                                     <div class="invalid-feedback">{{ $message }}</div>
                                 @enderror
                             </div>
@@ -138,25 +194,45 @@
 
                 <div class="card mb-3">
                     <div class="card-body p-4">
-                        <h2 class="h6 mb-1">2. Data disarankan</h2>
-                        <p class="text-muted small">Membantu petugas saat pelayanan dan kondisi darurat.</p>
+                        <h2 class="h6 mb-1">2. Kontak darurat</h2>
+                        <p class="text-muted small">Orang yang dapat dihubungi petugas jika terjadi kondisi darurat.</p>
 
                         <div class="row g-3">
-                            <div class="col-md-4">
-                                <label for="Agama" class="form-label">Agama</label>
-                                <input type="text" name="Agama" id="Agama" class="form-control"
-                                       value="{{ old('Agama') }}">
-                            </div>
-                            <div class="col-md-4">
-                                <label for="Pekerjaan" class="form-label">Pekerjaan</label>
-                                <input type="text" name="Pekerjaan" id="Pekerjaan" class="form-control"
-                                       value="{{ old('Pekerjaan') }}">
-                            </div>
-                            <div class="col-md-4">
-                                <label for="Penanggung_Jawab" class="form-label">Nama Penanggung Jawab</label>
-                                <input type="text" name="Penanggung_Jawab" id="Penanggung_Jawab" class="form-control"
-                                       value="{{ old('Penanggung_Jawab') }}">
+                            <div class="col-md-6">
+                                <label for="Penanggung_Jawab" class="form-label">Nama Kontak Darurat (penanggung jawab)</label>
+                                <input type="text" name="Penanggung_Jawab" id="Penanggung_Jawab"
+                                       class="form-control @error('Penanggung_Jawab') is-invalid @enderror"
+                                       value="{{ old('Penanggung_Jawab') }}" required>
+                                @error('Penanggung_Jawab')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
                                 <div class="form-text">Untuk pasien di bawah umur atau kondisi darurat.</div>
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="Hubungan_Penanggung_Jawab" class="form-label">Hubungan dengan Pasien</label>
+                                <select name="Hubungan_Penanggung_Jawab" id="Hubungan_Penanggung_Jawab"
+                                        class="form-select @error('Hubungan_Penanggung_Jawab') is-invalid @enderror" required>
+                                    <option value="">- Pilih -</option>
+                                    @foreach (\App\Models\Pasien::HUBUNGAN_PENANGGUNG_JAWAB as $hubungan)
+                                        <option value="{{ $hubungan }}" @selected(old('Hubungan_Penanggung_Jawab') === $hubungan)>
+                                            {{ $hubungan }}
+                                        </option>
+                                    @endforeach
+                                </select>
+                                @error('Hubungan_Penanggung_Jawab')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+
+                            <div class="col-md-6">
+                                <label for="No_Telepon_Penanggung_Jawab" class="form-label">Nomor HP / WhatsApp Kontak Darurat</label>
+                                <input type="tel" name="No_Telepon_Penanggung_Jawab" id="No_Telepon_Penanggung_Jawab"
+                                       class="form-control @error('No_Telepon_Penanggung_Jawab') is-invalid @enderror"
+                                       value="{{ old('No_Telepon_Penanggung_Jawab') }}" placeholder="08xxxxxxxxxx" required>
+                                @error('No_Telepon_Penanggung_Jawab')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
                             </div>
                         </div>
                     </div>
@@ -188,6 +264,22 @@
 
                 <div class="card">
                     <div class="card-footer bg-white p-4">
+                        @if (config('sipat.privacy_consent', true))
+                            <div class="form-check mb-3">
+                                <input class="form-check-input @error('Persetujuan_Privasi') is-invalid @enderror"
+                                       type="checkbox" name="Persetujuan_Privasi" id="Persetujuan_Privasi"
+                                       value="1" @checked(old('Persetujuan_Privasi')) required>
+                                <label class="form-check-label small" for="Persetujuan_Privasi">
+                                    Saya telah membaca dan menyetujui
+                                    <a href="{{ route('kebijakan.privasi') }}" target="_blank" rel="noopener">Kebijakan Privasi</a>
+                                    pengelolaan data pasien.
+                                </label>
+                                @error('Persetujuan_Privasi')
+                                    <div class="invalid-feedback">{{ $message }}</div>
+                                @enderror
+                            </div>
+                        @endif
+
                         <button type="submit" class="btn btn-primary btn-lg w-100">
                             Daftar &amp; Dapatkan Nomor RM
                         </button>
@@ -216,6 +308,21 @@
 
             jenis.addEventListener('change', sync);
             sync();
+        })();
+
+        (function () {
+            var ktp = document.getElementById('Alamat');
+            var domisili = document.getElementById('Alamat_Domisili');
+            var sama = document.getElementById('sama_alamat_domisili');
+
+            function salin() {
+                if (sama.checked) {
+                    domisili.value = ktp.value;
+                }
+            }
+
+            sama.addEventListener('change', salin);
+            ktp.addEventListener('input', salin);
         })();
     </script>
 @endpush

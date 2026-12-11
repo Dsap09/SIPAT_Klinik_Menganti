@@ -83,7 +83,7 @@ class PendaftaranController extends Controller
                 ->with('error', $e->getMessage());
         }
 
-        $this->audit->catat('Antrean', "Batalkan antrean {$antrean->No_Antrean}");
+        $this->audit->catat('Antrean', "Batalkan antrean {$antrean->No_Antrean}", abaikanPenggunaAktif: true);
 
         return redirect()
             ->route('pendaftaran.status', $noAntrean)
@@ -122,7 +122,7 @@ class PendaftaranController extends Controller
             throw ValidationException::withMessages(['ID_Jadwal' => $e->getMessage()]);
         }
 
-        $this->audit->catat('Antrean', "Jadwalkan ulang {$antrean->No_Antrean} menjadi {$antreanBaru->No_Antrean}");
+        $this->audit->catat('Antrean', "Jadwalkan ulang {$antrean->No_Antrean} menjadi {$antreanBaru->No_Antrean}", abaikanPenggunaAktif: true);
 
         return redirect()
             ->route('pendaftaran.status', $antreanBaru->No_Antrean)

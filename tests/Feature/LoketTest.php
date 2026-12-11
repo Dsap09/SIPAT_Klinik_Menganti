@@ -199,4 +199,109 @@ class LoketTest extends TestCase
             ->get(route('kartu', 'A-001'))
             ->assertForbidden();
     }
+
+    public function test_input_pasien_dengan_nomor_hp_duplikat_ditolak(): void
+    {
+        $this->buatPasien(['No_Telepon' => '081299900001']);
+
+        $this->actingAs($this->petugas());
+
+        Livewire::test(CreateAntrean::class)
+            ->fillForm([
+                'ID_Jadwal' => 'JDW-01',
+                'jenis' => 'UMUM',
+                'Nama_Lengkap' => 'Nomor HP Ganda',
+                'Tgl_Lahir' => '1991-01-11',
+                'No_Telepon' => '0812-9990-0001',
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['No_Telepon']);
+
+        $this->assertDatabaseCount('PASIEN', 1);
+        $this->assertDatabaseCount('ANTREAN', 0);
+    }
+
+    public function test_ubah_status_ke_batal_di_panel_melepas_kuota(): void
+    {
+        $this->daftarUmum('Budi Santoso');
+
+        $this->actingAs($this->petugas());
+
+        Livewire::test(ListAntreans::class)
+            ->callTableAction('ubahStatus', $this->antrean('A-001'), [
+                'Status' => Antrean::STATUS_BATAL,
+            ])
+            ->assertHasNoTableActionErrors();
+
+        $this->assertSame(Antrean::STATUS_BATAL, $this->antrean('A-001')->Status);
+        $this->assertSame(20, Jadwal::find('JDW-01')->Sisa_Kuota);
+        $this->assertDatabaseHas('AUDIT_TRAIL', [
+            'Entitas_Terdampak' => 'Antrean',
+            'Deskripsi_Aksi' => 'Batalkan antrean A-001 melalui panel',
+        ]);
+    }
+
+    public function test_antrean_yang_sudah_checkin_tidak_bisa_dibatalkan_dari_panel(): void
+    {
+        $this->daftarUmum('Budi Santoso');
+        $this->antrean('A-001')->update(['Waktu_CheckIn' => now()]);
+
+        $this->actingAs($this->petugas());
+
+        Livewire::test(ListAntreans::class)
+            ->callTableAction('ubahStatus', $this->antrean('A-001'), [
+                'Status' => Antrean::STATUS_BATAL,
+            ]);
+
+        $this->assertSame(Antrean::STATUS_MENUNGGU, $this->antrean('A-001')->Status);
+        $this->assertSame(19, Jadwal::find('JDW-01')->Sisa_Kuota);
+    }
+
+    public function test_input_pasien_menyimpan_alamat_domisili_dan_kontak_darurat(): void
+    {
+        $this->actingAs($this->petugas());
+
+        Livewire::test(CreateAntrean::class)
+            ->fillForm([
+                'ID_Jadwal' => 'JDW-01',
+                'jenis' => 'UMUM',
+                'Nama_Lengkap' => 'Slamet Umum',
+                'Nama_Ibu_Kandung' => 'Ibu Slamet',
+                'Tgl_Lahir' => '1980-03-03',
+                'Alamat' => 'Jl. KTP',
+                'Alamat_Domisili' => 'Jl. Domisili',
+                'Penanggung_Jawab' => 'Siti Aminah',
+                'Hubungan_Penanggung_Jawab' => 'Suami/Istri',
+                'No_Telepon_Penanggung_Jawab' => '0813-1111-2222',
+            ])
+            ->call('create')
+            ->assertHasNoFormErrors();
+
+        $this->assertDatabaseHas('PASIEN', [
+            'Nama_Lengkap' => 'Slamet Umum',
+            'Nama_Ibu_Kandung' => 'Ibu Slamet',
+            'Alamat_Domisili' => 'Jl. Domisili',
+            'Penanggung_Jawab' => 'Siti Aminah',
+            'Hubungan_Penanggung_Jawab' => 'Suami/Istri',
+            'No_Telepon_Penanggung_Jawab' => '081311112222',
+        ]);
+    }
+
+    public function test_nama_lengkap_panel_menolak_angka(): void
+    {
+        $this->actingAs($this->petugas());
+
+        Livewire::test(CreateAntrean::class)
+            ->fillForm([
+                'ID_Jadwal' => 'JDW-01',
+                'jenis' => 'UMUM',
+                'Nama_Lengkap' => 'Slamet123',
+                'Tgl_Lahir' => '1980-03-03',
+            ])
+            ->call('create')
+            ->assertHasFormErrors(['Nama_Lengkap']);
+
+        $this->assertDatabaseCount('PASIEN', 0);
+        $this->assertDatabaseCount('ANTREAN', 0);
+    }
 }

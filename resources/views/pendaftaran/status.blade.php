@@ -12,6 +12,16 @@
             'Selesai' => 'success',
             default => 'secondary',
         };
+        $pemilik = auth('pasien')->check() && auth('pasien')->id() === $antrean->ID_Pasien;
+        $tampilkanDetail = $pemilik || ! config('sipat.status_mask');
+        $namaTampil = $tampilkanDetail
+            ? $antrean->pasien->Nama_Lengkap
+            : \Illuminate\Support\Str::mask($antrean->pasien->Nama_Lengkap, '*', 1);
+        $rmTampil = $antrean->pasien->No_RM ?? '-';
+
+        if (! $tampilkanDetail && $rmTampil !== '-') {
+            $rmTampil = \Illuminate\Support\Str::mask($rmTampil, '*', -4);
+        }
     @endphp
 
     <div class="row justify-content-center">
@@ -60,10 +70,10 @@
                     <h2 class="h6 mb-3">Rincian pendaftaran</h2>
                     <dl class="row mb-0 small">
                         <dt class="col-5 col-sm-4 text-muted fw-normal">Nama</dt>
-                        <dd class="col-7 col-sm-8 fw-semibold">{{ $antrean->pasien->Nama_Lengkap }}</dd>
+                        <dd class="col-7 col-sm-8 fw-semibold">{{ $namaTampil }}</dd>
 
                         <dt class="col-5 col-sm-4 text-muted fw-normal">No RM</dt>
-                        <dd class="col-7 col-sm-8">{{ $antrean->pasien->No_RM ?? '-' }}</dd>
+                        <dd class="col-7 col-sm-8">{{ $rmTampil }}</dd>
 
                         <dt class="col-5 col-sm-4 text-muted fw-normal">Poli</dt>
                         <dd class="col-7 col-sm-8">{{ $antrean->jadwal->poli->Nama_Poli }}</dd>
@@ -87,7 +97,7 @@
             </div>
 
             @if ($antrean->bisaDibatalkan())
-                @if (auth('pasien')->check())
+                @if ($pemilik)
                     <div class="d-flex flex-wrap gap-2 mb-3 no-print" id="aksi-pendaftaran">
                         <a href="{{ route('pendaftaran.jadwalUlang.form', $antrean->No_Antrean) }}" class="btn btn-outline-primary">
                             <x-si-icon name="refresh" class="sipat-icon-sm" /> Jadwalkan Ulang
@@ -100,7 +110,7 @@
                             </button>
                         </form>
                     </div>
-                @else
+                @elseif (! auth('pasien')->check())
                     <div class="info-tile mb-3 no-print" id="aksi-pendaftaran">
                         <span class="icon-tile mb-0"><x-si-icon name="user" class="sipat-icon-lg" /></span>
                         <div class="small">
@@ -119,8 +129,13 @@
                 <div>
                     <h2 class="h6 mb-1">Saat tiba di klinik</h2>
                     <p class="text-muted small mb-0">
-                        Tunjukkan halaman ini (nomor antrean, nama, dan nomor RM) kepada petugas.
-                        Petugas akan memverifikasi No RM Anda, lalu kartu antrian dicetak.
+                        @if ($pemilik)
+                            Tunjukkan halaman ini (nomor antrean, nama, dan nomor RM) kepada petugas.
+                            Petugas akan memverifikasi No RM Anda, lalu kartu antrian dicetak.
+                        @else
+                            Tunjukkan nomor antrean ini kepada petugas. Untuk melihat nama dan nomor RM
+                            lengkap, masuk ke akun pasien Anda.
+                        @endif
                     </p>
                 </div>
             </div>

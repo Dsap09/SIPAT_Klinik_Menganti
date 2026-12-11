@@ -54,7 +54,7 @@ class PendaftaranPasienController extends Controller
             throw ValidationException::withMessages(['ID_Jadwal' => $e->getMessage()]);
         }
 
-        $this->audit->catat('Antrean', "Daftar berobat online {$antrean->No_Antrean} oleh pasien {$pasien->No_RM}");
+        $this->audit->catat('Antrean', "Daftar berobat online {$antrean->No_Antrean} oleh pasien {$pasien->No_RM}", abaikanPenggunaAktif: true);
 
         return redirect()
             ->route('pendaftaran.status', $antrean->No_Antrean)

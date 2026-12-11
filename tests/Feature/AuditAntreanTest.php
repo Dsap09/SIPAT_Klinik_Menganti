@@ -41,7 +41,7 @@ class AuditAntreanTest extends TestCase
                 'ID_Jadwal' => 'JDW-02',
                 'jenis' => 'BPJS',
                 'No_BPJS' => '00012345678'.($nomor % 10),
-                'Nama_Lengkap' => "Pasien BPJS {$nomor}",
+                'Nama_Lengkap' => 'Pasien BPJS',
                 'Tgl_Lahir' => '1970-01-01',
             ])
             ->call('create')
@@ -101,11 +101,11 @@ class AuditAntreanTest extends TestCase
     {
         config()->set('sipat.throttle.pendaftaran', 2);
 
-        $this->registrasiAkun(['Nama_Lengkap' => 'Pasien Umum 1', 'No_Telepon' => '081200000001']);
-        $this->registrasiAkun(['Nama_Lengkap' => 'Pasien Umum 2', 'No_Telepon' => '081200000002']);
+        $this->registrasiAkun(['Nama_Lengkap' => 'Pasien Umum Satu', 'No_Telepon' => '081200000001']);
+        $this->registrasiAkun(['Nama_Lengkap' => 'Pasien Umum Dua', 'No_Telepon' => '081200000002']);
 
         $this->post(route('pasien.register.simpan'), [
-            'Nama_Lengkap' => 'Pasien Umum 3',
+            'Nama_Lengkap' => 'Pasien Umum Tiga',
             'Tempat_Lahir' => 'Gresik',
             'Tgl_Lahir' => '1990-01-01',
             'Jenis_Kelamin' => 'Laki-laki',
@@ -113,6 +113,7 @@ class AuditAntreanTest extends TestCase
             'Alamat' => 'Jl. Raya Menganti',
             'No_Telepon' => '081200000003',
             'Jenis_Pasien' => 'UMUM',
+            'Persetujuan_Privasi' => '1',
         ])->assertStatus(429);
     }
 }

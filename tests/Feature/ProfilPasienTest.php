@@ -47,17 +47,23 @@ class ProfilPasienTest extends TestCase
         $this->put(route('pasien.profil.simpan'), [
             'No_Telepon' => '0812-9999-8888',
             'Alamat' => 'Jl. Baru No. 2',
+            'Alamat_Domisili' => 'Jl. Domisili No. 3',
             'Agama' => 'Islam',
             'Pekerjaan' => 'Karyawan',
             'Status_Pernikahan' => 'Menikah',
             'Pendidikan' => 'S1',
             'Penanggung_Jawab' => 'Keluarga Budi',
+            'Hubungan_Penanggung_Jawab' => 'Kerabat/Saudara',
+            'No_Telepon_Penanggung_Jawab' => '0813-7777-6666',
         ])->assertRedirect(route('pasien.profil'));
 
         $pasien->refresh();
 
         $this->assertSame('081299998888', $pasien->No_Telepon);
         $this->assertSame('Jl. Baru No. 2', $pasien->Alamat);
+        $this->assertSame('Jl. Domisili No. 3', $pasien->Alamat_Domisili);
+        $this->assertSame('Kerabat/Saudara', $pasien->Hubungan_Penanggung_Jawab);
+        $this->assertSame('081377776666', $pasien->No_Telepon_Penanggung_Jawab);
 
         $this->assertDatabaseHas('AUDIT_TRAIL', [
             'Entitas_Terdampak' => 'Pasien',
@@ -82,6 +88,12 @@ class ProfilPasienTest extends TestCase
         $this->put(route('pasien.profil.simpan'), [
             'No_Telepon' => '081200000002',
             'Alamat' => 'Jl. Baru No. 2',
+            'Alamat_Domisili' => 'Jl. Baru No. 2',
+            'Agama' => 'Islam',
+            'Pekerjaan' => 'Karyawan',
+            'Penanggung_Jawab' => 'Keluarga Budi',
+            'Hubungan_Penanggung_Jawab' => 'Kerabat/Saudara',
+            'No_Telepon_Penanggung_Jawab' => '081377776666',
         ])->assertSessionHasErrors('No_Telepon');
 
         $this->assertSame('081200000001', $budi->refresh()->No_Telepon);
@@ -103,6 +115,12 @@ class ProfilPasienTest extends TestCase
             'Tgl_Lahir' => '2000-01-01',
             'No_Telepon' => '081200000009',
             'Alamat' => 'Jl. Tetap',
+            'Alamat_Domisili' => 'Jl. Tetap',
+            'Agama' => 'Islam',
+            'Pekerjaan' => 'Karyawan',
+            'Penanggung_Jawab' => 'Keluarga Budi',
+            'Hubungan_Penanggung_Jawab' => 'Kerabat/Saudara',
+            'No_Telepon_Penanggung_Jawab' => '081377776666',
         ])->assertRedirect(route('pasien.profil'));
 
         $pasien->refresh();

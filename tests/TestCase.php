@@ -41,13 +41,21 @@ abstract class TestCase extends BaseTestCase
     {
         $this->post(route('pasien.register.simpan'), array_merge([
             'Nama_Lengkap' => 'Budi Santoso',
+            'Nama_Ibu_Kandung' => 'Ibu Budi',
             'Tempat_Lahir' => 'Gresik',
             'Tgl_Lahir' => '1990-05-12',
             'Jenis_Kelamin' => 'Laki-laki',
             'NIK' => (string) random_int(1000000000000000, 9999999999999999),
             'Alamat' => 'Jl. Raya Menganti No. 1',
+            'Alamat_Domisili' => 'Jl. Raya Menganti No. 1',
             'No_Telepon' => '0812'.random_int(1000000, 9999999),
             'Jenis_Pasien' => 'UMUM',
+            'Agama' => 'Islam',
+            'Pekerjaan' => 'Karyawan',
+            'Penanggung_Jawab' => 'Siti Aminah',
+            'Hubungan_Penanggung_Jawab' => 'Suami/Istri',
+            'No_Telepon_Penanggung_Jawab' => '0813'.random_int(1000000, 9999999),
+            'Persetujuan_Privasi' => '1',
         ], $atribut))->assertSessionHasNoErrors();
 
         return Pasien::query()->orderByDesc('No_RM')->firstOrFail();

@@ -10,9 +10,12 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('mode:pasien')->group(function () {
     Route::get('/', [PendaftaranController::class, 'beranda'])->name('beranda');
     Route::get('/cek', [PendaftaranController::class, 'cekStatus'])->name('pendaftaran.cek');
+    Route::view('/kebijakan-privasi', 'legal.kebijakan-privasi')->name('kebijakan.privasi');
     Route::get('/daftar', [PendaftaranController::class, 'form'])->name('pendaftaran.form');
 
-    Route::get('/status/{noAntrean}', [PendaftaranController::class, 'status'])->name('pendaftaran.status');
+    Route::get('/status/{noAntrean}', [PendaftaranController::class, 'status'])
+        ->middleware('throttle:status-halaman')
+        ->name('pendaftaran.status');
     Route::get('/status/{noAntrean}/data', [PendaftaranController::class, 'statusData'])
         ->middleware('throttle:status-antrean')
         ->name('pendaftaran.status.data');
@@ -40,7 +43,9 @@ Route::prefix('pasien')->name('pasien.')->group(function () {
         Route::put('/profil', [DashboardPasienController::class, 'simpanProfil'])->name('profil.simpan');
 
         Route::get('/daftar', [PendaftaranPasienController::class, 'form'])->name('daftar');
-        Route::post('/daftar', [PendaftaranPasienController::class, 'simpan'])->name('daftar.simpan');
+        Route::post('/daftar', [PendaftaranPasienController::class, 'simpan'])
+            ->middleware('throttle:booking')
+            ->name('daftar.simpan');
     });
 });
 

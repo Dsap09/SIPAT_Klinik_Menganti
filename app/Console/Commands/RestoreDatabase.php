@@ -43,10 +43,17 @@ class RestoreDatabase extends Command
         }
 
         $handle = fopen($file, 'r');
+        $opsiKoneksi = $this->buatOpsiKoneksi($config);
 
-        $hasil = Process::timeout(600)->input($handle)->run($this->perintahClient($config));
+        try {
+            $hasil = Process::timeout(600)->input($handle)->run($this->perintahClient($config, $opsiKoneksi));
+        } finally {
+            fclose($handle);
 
-        fclose($handle);
+            if ($opsiKoneksi !== null) {
+                File::delete($opsiKoneksi);
+            }
+        }
 
         if (! $hasil->successful()) {
             $this->error('Pemulihan gagal: '.trim($hasil->errorOutput()));
@@ -61,21 +68,45 @@ class RestoreDatabase extends Command
 
     /**
      * @param  array<string, mixed>  $config
+     */
+    private function buatOpsiKoneksi(array $config): ?string
+    {
+        if (! filled($config['password'] ?? null)) {
+            return null;
+        }
+
+        $file = tempnam(storage_path('app'), 'sipat-restore-db-');
+
+        if ($file === false) {
+            return null;
+        }
+
+        $password = str_replace(['\\', '"'], ['\\\\', '\\"'], (string) $config['password']);
+
+        File::put($file, "[client]\npassword=\"{$password}\"\n");
+        @chmod($file, 0600);
+
+        return $file;
+    }
+
+    /**
+     * @param  array<string, mixed>  $config
      * @return list<string>
      */
-    private function perintahClient(array $config): array
+    private function perintahClient(array $config, ?string $opsiKoneksi = null): array
     {
         $perintah = [
             $this->option('binary') ?: ($config['client_binary'] ?? 'mysql'),
-            '--host='.($config['host'] ?? '127.0.0.1'),
-            '--port='.($config['port'] ?? '3306'),
-            '--user='.($config['username'] ?? 'root'),
-            $config['database'],
         ];
 
-        if (filled($config['password'] ?? null)) {
-            $perintah[] = '--password='.$config['password'];
+        if ($opsiKoneksi !== null) {
+            $perintah[] = '--defaults-extra-file='.$opsiKoneksi;
         }
+
+        $perintah[] = '--host='.($config['host'] ?? '127.0.0.1');
+        $perintah[] = '--port='.($config['port'] ?? '3306');
+        $perintah[] = '--user='.($config['username'] ?? 'root');
+        $perintah[] = $config['database'];
 
         return $perintah;
     }

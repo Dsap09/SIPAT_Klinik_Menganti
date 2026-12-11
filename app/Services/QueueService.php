@@ -78,6 +78,18 @@ class QueueService
     {
         $jadwal = Jadwal::query()->lockForUpdate()->findOrFail($jadwal->getKey());
 
+        if ($pasien->exists && config('sipat.satu_antrean_per_hari', true)) {
+            $sudahTerdaftar = Antrean::query()
+                ->padaTanggal($tanggal)
+                ->where('ID_Pasien', $pasien->getKey())
+                ->whereIn('Status', [Antrean::STATUS_MENUNGGU, Antrean::STATUS_DILAYANI])
+                ->exists();
+
+            if ($sudahTerdaftar) {
+                throw new RuntimeException('Pasien ini sudah memiliki antrean aktif pada hari yang sama.');
+            }
+        }
+
         if (! $jadwal->tersedia()) {
             throw new RuntimeException('Kuota jadwal ini sudah habis.');
         }
