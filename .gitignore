@@ -29,3 +29,8 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 /storage/app/backups
+
+# Panduan khusus AI - tidak dipublikasikan
+/AGENTS.md
+/CLAUDE.md
+/testing.md
